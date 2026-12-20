@@ -106,6 +106,7 @@ async def collect(req: CollectRequest, background: BackgroundTasks):
 @app.post("/rss/poll")
 async def poll_rss(req: CollectRequest, background: BackgroundTasks):
     """استطلاع خلاصة RSS/Atom."""
+    err = None
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.get(req.source_url, timeout=20)
@@ -145,14 +146,18 @@ async def poll_rss(req: CollectRequest, background: BackgroundTasks):
                         background.add_task(_publish_event, ev)
 
                 return {"connector": "rss_atom", "url": req.source_url, "collected": len(collected)}
+            else:
+                err = f"HTTP {resp.status_code}"
     except Exception as e:
+        err = str(e)
         print(f"[connectors] rss poll error: {e}")
-    return {"connector": "rss_atom", "url": req.source_url, "collected": 0, "error": str(e)}
+    return {"connector": "rss_atom", "url": req.source_url, "collected": 0, "error": err}
 
 
 @app.post("/rest/poll")
 async def poll_rest(req: CollectRequest, background: BackgroundTasks):
     """استطلاع واجهة REST/JSON."""
+    err = None
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.get(req.source_url, timeout=20)
@@ -181,9 +186,12 @@ async def poll_rest(req: CollectRequest, background: BackgroundTasks):
                         pass
                 background.add_task(_publish_event, ev)
                 return {"connector": "rest_json", "url": req.source_url, "collected": 1}
+            else:
+                err = f"HTTP {resp.status_code}"
     except Exception as e:
+        err = str(e)
         print(f"[connectors] rest poll error: {e}")
-    return {"connector": "rest_json", "url": req.source_url, "collected": 0, "error": str(e)}
+    return {"connector": "rest_json", "url": req.source_url, "collected": 0, "error": err}
 
 
 @app.post("/bluesky/jetstream")
