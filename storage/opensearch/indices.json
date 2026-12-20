@@ -1,0 +1,103 @@
+# ILDE OpenSearch Index Templates
+# فهارس المحتوى والبحث النصي والدلالي والهجين
+
+PUT /ilde_events
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "analyzer": {
+        "ilde_content": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "stop", "snowball"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "event_id": { "type": "keyword" },
+      "source_origin": { "type": "keyword" },
+      "source_instance": { "type": "keyword" },
+      "source_branch": { "type": "keyword" },
+      "source_endpoint": { "type": "keyword" },
+      "connector_key": { "type": "keyword" },
+      "collected_at": { "type": "date" },
+      "raw_url": { "type": "keyword", "ignore_above": 2048 },
+      "language": { "type": "keyword" },
+      "fingerprint": { "type": "keyword" },
+      "content_hash": { "type": "keyword" },
+      "payload": { "type": "object", "enabled": true },
+      "extracted_text": { "type": "text", "analyzer": "ilde_content" },
+      "title": { "type": "text", "analyzer": "ilde_content" },
+      "business_name": { "type": "keyword" },
+      "country": { "type": "keyword" },
+      "service_key": { "type": "keyword" },
+      "is_lead": { "type": "boolean" },
+      "lead_id": { "type": "keyword" }
+    }
+  }
+}
+
+PUT /ilde_leads
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "lead_id": { "type": "keyword" },
+      "owner_name": { "type": "text" },
+      "business_name": { "type": "text", "fields": { "keyword": { "type": "keyword" } } },
+      "business_type": { "type": "keyword" },
+      "country": { "type": "keyword" },
+      "language": { "type": "keyword" },
+      "service_key": { "type": "keyword" },
+      "service_name": { "type": "text" },
+      "evidence_quote": { "type": "text" },
+      "source_url": { "type": "keyword" },
+      "published_at": { "type": "date" },
+      "discovered_at": { "type": "date" },
+      "relationship_proof": { "type": "text" },
+      "quality_score": { "type": "float" },
+      "confidence": { "type": "keyword" },
+      "status": { "type": "keyword" },
+      "contact_channels": { "type": "object", "enabled": true },
+      "qualification_reasons": { "type": "keyword" },
+      "producing_sources": { "type": "keyword" }
+    }
+  }
+}
+
+PUT /ilde_assets
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "origin_id": { "type": "keyword" },
+      "domain": { "type": "keyword" },
+      "instance_id": { "type": "keyword" },
+      "branch_id": { "type": "keyword" },
+      "endpoint_id": { "type": "keyword" },
+      "url": { "type": "keyword" },
+      "kind": { "type": "keyword" },
+      "active": { "type": "boolean" },
+      "priority": { "type": "integer" },
+      "last_checked": { "type": "date" },
+      "last_collected": { "type": "date" },
+      "events_count": { "type": "integer" },
+      "leads_count": { "type": "integer" },
+      "health_status": { "type": "keyword" },
+      "discovery_source": { "type": "keyword" },
+      "technologies": { "type": "keyword" },
+      "language": { "type": "keyword" },
+      "market": { "type": "keyword" }
+    }
+  }
+}

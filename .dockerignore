@@ -1,0 +1,9 @@
+storage/
+__pycache__/
+*.pyc
+.env
+.git/
+.pytest_cache/
+node_modules/
+dist/
+*.log

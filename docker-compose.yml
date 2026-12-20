@@ -1,13 +1,14 @@
 # ILDE — Independent Lead Discovery Engine
-# Docker Compose للبنية التحتية والخدمات
+# Docker Compose للبنية التحتية والخدمات الفعلية
 #
 # تشغيل: docker compose up -d
 # إيقاف:   docker compose down
+# إعادة بناء: docker compose up -d --build
 
 services:
-  # -------------------------------------------------
+  # ============================================================
   # ناقل الأحداث: NATS JetStream (دعم إعادة التسليم وعدم الفقد)
-  # -------------------------------------------------
+  # ============================================================
   nats:
     image: nats:2.10-alpine
     container_name: ilde-nats
@@ -16,17 +17,20 @@ services:
       - "6222:6222"
       - "8222:8222"
     command: ["-js", "-m", "8222"]
+    volumes:
+      - nats_data:/data/nats
     healthcheck:
-      test: ["CMD", "nats", "pub", "health.check", "ping"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 5s
     networks:
       - ilde-net
 
-  # -------------------------------------------------
+  # ============================================================
   # قاعدة البيانات التشغيلية: PostgreSQL (الحالة، مؤشرات الاستئناف، العلاقات)
-  # -------------------------------------------------
+  # ============================================================
   postgres:
     image: postgres:16-alpine
     container_name: ilde-postgres
@@ -39,18 +43,19 @@ services:
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - ./storage/pgdata:/var/lib/postgresql/data/pgdata
-      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./storage/postgres/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ilde -d ilde"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 10s
     networks:
       - ilde-net
 
-  # -------------------------------------------------
+  # ============================================================
   # محرك الفهرسة والبحث: OpenSearch (المحتوى، البحث النصي والدلالي والهجين)
-  # -------------------------------------------------
+  # ============================================================
   opensearch:
     image: opensearchproject/opensearch:2.14.0
     container_name: ilde-opensearch
@@ -59,7 +64,8 @@ services:
       - "9600:9600"
     environment:
       - discovery.type=single-node
-      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=ildeadmin
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=ILDEopensearch2026!
+      - OPENSEARCH_JAVA_OPTS=-Xms256m -Xmx256m
       - plugins.security.disabled=true
       - bootstrap.memory_lock=true
     ulimits:
@@ -68,17 +74,19 @@ services:
         hard: -1
     volumes:
       - ./storage/opensearch:/usr/share/opensearch/data
+      - ./storage/opensearch/indices.json:/tmp/indices.json:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      test: ["CMD-SHELL", "curl -sf -u admin:ILDEopensearch2026! http://localhost:9200/_cluster/health || exit 1"]
       interval: 15s
       timeout: 10s
-      retries: 10
+      retries: 15
+      start_period: 15s
     networks:
       - ilde-net
 
-  # -------------------------------------------------
-  # المحور الهندسي (Orchestrator) — FastAPI + تكامل NATS/PostgreSQL/OpenSearch
-  # -------------------------------------------------
+  # ============================================================
+  # المحور الهندسي (Orchestrator) — FastAPI + تكامل جميع المكونات
+  # ============================================================
   orchestrator:
     build:
       context: .
@@ -89,8 +97,49 @@ services:
     environment:
       ILDE_DATABASE_URL: postgresql://ilde:ilde@postgres:5432/ilde
       ILDE_NATS_URL: nats://nats:4222
+      ILDE_OPENSEARCH_URL: http://admin:ILDEopensearch2026!@opensearch:9200
+      ILDE_SEARXNG_URL: http://searxng:8080
       ILDE_POLICY_DIR: /app/policies
+      ILDE_DISCOVERY_SERVICE_URL: http://discovery:8001
+      ILDE_FINGERPRINTING_SERVICE_URL: http://fingerprinting:8002
+      ILDE_CONNECTORS_SERVICE_URL: http://connectors:8003
+      ILDE_EXTRACTION_SERVICE_URL: http://extraction:8004
+      ILDE_PROCESSING_SERVICE_URL: http://processing:8005
       PORT: 8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    volumes:
+      - ./config:/app/config:ro
+      - ./policies:/app/policies:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - ilde-net
+
+  # ============================================================
+  # خدمة اكتشاف الأصول (Discovery Service)
+  # ============================================================
+  discovery:
+    image: ilde-orchestrator
+    container_name: ilde-discovery
+    ports:
+      - "8001:8001"
+    environment:
+      ILDE_DATABASE_URL: postgresql://ilde:ilde@postgres:5432/ilde
+      ILDE_NATS_URL: nats://nats:4222
+      ILDE_SEARXNG_URL: http://searxng:8080
+      ILDE_ORCHESTRATOR_URL: http://orchestrator:8000
+      PORT: 8001
+    command: ["python", "-m", "services.discovery.main"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -100,24 +149,171 @@ services:
       - ./config:/app/config:ro
       - ./policies:/app/policies:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 15s
       timeout: 5s
-      retries: 10
+      retries: 15
+      start_period: 15s
     networks:
       - ilde-net
 
-  # -------------------------------------------------
-  # واجهة الويب ولوحة التحكم (React/SPA تُخدم عبر Nginx)
-  # -------------------------------------------------
+  # ============================================================
+  # خدمة الفحص والتعرف على التقنيات (Fingerprinting Service)
+  # ============================================================
+  fingerprinting:
+    image: ilde-orchestrator
+    container_name: ilde-fingerprinting
+    ports:
+      - "8002:8002"
+    environment:
+      ILDE_DATABASE_URL: postgresql://ilde:ilde@postgres:5432/ilde
+      PORT: 8002
+    command: ["python", "-m", "services.fingerprinting.main"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - ilde-net
+
+  # ============================================================
+  # خدمة موصلات الجمع (Connectors Service)
+  # ============================================================
+  connectors:
+    image: ilde-orchestrator
+    container_name: ilde-connectors
+    ports:
+      - "8003:8003"
+    environment:
+      ILDE_DATABASE_URL: postgresql://ilde:ilde@postgres:5432/ilde
+      ILDE_NATS_URL: nats://nats:4222
+      ILDE_ORCHESTRATOR_URL: http://orchestrator:8000
+      PORT: 8003
+    command: ["python", "-m", "services.connectors.main"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    volumes:
+      - ./policies:/app/policies:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - ilde-net
+
+  # ============================================================
+  # خدمة استخراج المحتوى (Extraction Service)
+  # ============================================================
+  extraction:
+    image: ilde-orchestrator
+    container_name: ilde-extraction
+    ports:
+      - "8004:8004"
+    environment:
+      ILDE_DATABASE_URL: postgresql://ilde:ilde@postgres:5432/ilde
+      ILDE_NATS_URL: nats://nats:4222
+      ILDE_TIKA_URL: http://tika:9998
+      PORT: 8004
+    command: ["python", "-m", "services.extraction.main"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - ilde-net
+
+  # ============================================================
+  # خدمة المعالجة والذكاء الاصطناعي (Processing Service)
+  # ============================================================
+  processing:
+    image: ilde-orchestrator
+    container_name: ilde-processing
+    ports:
+      - "8005:8005"
+    environment:
+      ILDE_DATABASE_URL: postgresql://ilde:ilde@postgres:5432/ilde
+      ILDE_NATS_URL: nats://nats:4222
+      ILDE_OPENSEARCH_URL: http://admin:ILDEopensearch2026!@opensearch:9200
+      ILDE_QWEN_RERANKER_URL: http://qwen-reranker:8006
+      ILDE_QWEN_LLM_URL: http://qwen-llm:8007
+      PORT: 8005
+    command: ["python", "-m", "services.processing.main"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - ilde-net
+
+  # ============================================================
+  # ============================================================
+  # خدمة الزحف المستمر (Crawler / URLFrontier-compatible scheduler)
+  # ============================================================
+  crawler:
+    image: ilde-orchestrator
+    container_name: ilde-crawler
+    ports:
+      - "8006:8006"
+    environment:
+      ILDE_ORCHESTRATOR_URL: http://orchestrator:8000
+      ILDE_NATS_URL: nats://nats:4222
+      ILDE_CRAWLER_CONCURRENT: "10"
+      ILDE_CRAWLER_DELAY: "1.0"
+      ILDE_CRAWLER_MAX_RETRIES: "3"
+      PORT: 8006
+    command: ["python", "-m", "services.crawler.main"]
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    networks:
+      - ilde-net
+
+  # ============================================================
+  # واجهة الويب ولوحة التحكم (React Dashboard)
+  # ============================================================
   dashboard:
-    image: nginx:alpine
+    build:
+      context: ./web/dashboard
+      dockerfile: Dockerfile
     container_name: ilde-dashboard
     ports:
       - "80:80"
-    volumes:
-      - ./web/dashboard:/usr/share/nginx/html:ro
-      - ./infrastructure/nginx/dashboard.conf:/etc/nginx/conf.d/default.conf:ro
+    environment:
+      VITE_API_BASE_URL: http://orchestrator:8000
     depends_on:
       orchestrator:
         condition: service_healthy
@@ -125,23 +321,31 @@ services:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost/"]
       interval: 15s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 15s
     networks:
       - ilde-net
 
-  # -------------------------------------------------
-  # أداة فك الأرشفة والاستخراج: Apache Tika (اختياري للملفات والمرفقات)
-  # -------------------------------------------------
-  tika:
-    image: apache/tika:2.6.0
-    container_name: ilde-tika
+  # ============================================================
+  # Nginx Reverse Gateway (للواجهة العلنية)
+  # ============================================================
+  gateway:
+    image: nginx:alpine
+    container_name: ilde-gateway
     ports:
-      - "9998:9998"
+      - "8081:80"
+    volumes:
+      - ./infrastructure/nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9998/"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/"]
       interval: 15s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
       - ilde-net
 
@@ -152,3 +356,4 @@ networks:
 volumes:
   pgdata:
   opensearch_data:
+  nats_data:
