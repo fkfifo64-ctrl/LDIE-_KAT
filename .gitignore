@@ -1,14 +1,25 @@
+# OpenSearch data (runtime, not version-controlled)
+storage/opensearch/nodes/
+storage/opensearch/indices/
+
+# PostgreSQL data
+storage/pgdata/
+
+# NATS data
+storage/nats/data/
+
+# Node modules
+web/dashboard/node_modules/
+web/dashboard/dist/
+
+# Python
 __pycache__/
-*.py[cde]
-.env
-.venv/
-venv/
-.DS_Store
-*.log
+*.pyc
 .pytest_cache/
-.coverage
-htmlcov/
-node_modules/
-*.egg-info/
-build/
-dist/
+.venv/
+
+# Docker
+.dockerignore
+
+# OS
+.DS_Store
