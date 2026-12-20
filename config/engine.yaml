@@ -1,0 +1,22 @@
+# ILDE — Independent Lead Discovery Engine
+# الإعدادات والسياسات العامة للمحرك
+# يمكن تعديل هذه الملفات دون إعادة بناء النواة الهندسية
+
+version: "1.0.0"
+project: ilde
+environment: development
+
+engine:
+  name: ILDE
+  model: "Origin <- Instance <- Branch <- Endpoint"
+  feedback_loops:
+    - discovery_and_expansion
+    - capture_and_adaptive_sync
+    - processing_qualification_and_learning
+  max_discovery_depth: 4
+  freshness_max_age_days: 7
+
+logging:
+  level: info
+  format: json
+  output: stdout

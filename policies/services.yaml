@@ -1,0 +1,23 @@
+# ILDE — 정책/services: الخدمات الثلاث المعتمدة فقط
+# لا تُضاف خدمة رابعة. كل مشكلة تقنية ليست فرصة.
+
+services:
+  enabled:
+    - key: ai_agents_intelligent_assistants
+      name_ar: "وكلاء الذكاء الاصطناعي والمساعدون الأذكياء"
+      name_en: "AI Agents & Intelligent Assistants"
+      description_ar: "بناء الوكلاء والمساعدين الأذكياء الذين يتعاملون مع العملاء وينفذون المهام ويسترجعون المعرفة."
+      description_en: "Building AI agents and intelligent assistants that handle customers, execute tasks, and retrieve knowledge."
+    - key: business_automation_systems
+      name_ar: "أنظمة أتمتة العمليات التجارية"
+      name_en: "Business Automation Systems"
+      description_ar: "أتمتة العمليات التجارية والحجوزات والطلبات والمتابعة وإدخال البيانات وسير العمل."
+      description_en: "Automating business processes, bookings, orders, follow-up, data entry, and workflows."
+    - key: website_ecommerce_development
+      name_ar: "إنشاء وتطوير المواقع والمتاجر الإلكترونية"
+      name_en: "Website & E-commerce Development"
+      description_ar: "إنشاء وتطوير المواقع الإلكترونية والمتاجر الإلكترونية وتجارب البيع الرقمية."
+      description_en: "Creating and developing websites and e-commerce stores and digital sales experiences."
+
+  disabled: []
+  max_count: 3

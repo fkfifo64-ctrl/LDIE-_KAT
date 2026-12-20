@@ -1,0 +1,33 @@
+# ILDE — الأسواق المستهدفة والمستبعدة
+
+markets:
+  included:
+    - code: US
+      name_ar: "الولايات المتحدة"
+      name_en: "United States"
+      region: "North America"
+    - code: CA
+      name_ar: "كندا"
+      name_en: "Canada"
+      region: "North America"
+    - code: EU
+      name_ar: "أوروبا (كلها)"
+      name_en: "Europe (all)"
+      region: "Europe"
+  excluded:
+    - code: AE
+      name_ar: "السوق العربي (دولة الإمارات)"
+      name_en: "Arab market (United Arab Emirates)"
+      reason: "استبعاد السوق العربي تماماً"
+    - pattern: "*.sa"
+      reason: "استبعاد السوق العربي"
+    - pattern: "*.eg"
+      reason: "استبعاد السوق العربي"
+    - pattern: "*.ae"
+      reason: "استبعاد السوق العربي"
+    - pattern: "*.ae"
+      reason: "استبعاد السوق العربي"
+
+market_rule:
+  target: "المالك أو صاحب القرار المباشر فقط"
+  exclude: ["المنظمات العملاقة", "أقسام المشتريات", "الشركات الكبيرة كعملاء", "الشركات الناشئة", "الاستثمار", "التمويل"]

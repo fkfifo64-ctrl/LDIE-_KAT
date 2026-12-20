@@ -1,0 +1,37 @@
+# ILDE — اللغات المدعومة
+
+languages:
+  included:
+    - code: en
+      name_ar: "الإنجليزية"
+      name_en: "English"
+      markets: ["US", "CA", "EU"]
+    - code: de
+      name_ar: "الألمانية"
+      name_en: "German"
+      markets: ["EU"]
+    - code: fr
+      name_ar: "الفرنسية"
+      name_en: "French"
+      markets: ["EU", "CA"]
+    - code: nl
+      name_ar: "الهولندية"
+      name_en: "Dutch"
+      markets: ["EU"]
+    - code: es
+      name_ar: "الإسبانية (أمريكا الشمالية)"
+      name_en: "Spanish (North America)"
+      markets: ["US", "CA"]
+    - code: it
+      name_ar: "الإيطالية (سويسرا)"
+      name_en: "Italian (Switzerland)"
+      markets: ["EU"]
+  excluded:
+    - code: ar
+      name_ar: "العربية"
+      name_en: "Arabic"
+      reason: "استبعاد السوق العربي تماماً"
+
+language_detection:
+  tool: lingua
+  confidence_threshold: 0.7

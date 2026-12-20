@@ -1,0 +1,94 @@
+# ILDE — الاستبعادات الصارمة (Strict Exclusions)
+
+exclusions:
+  platforms:
+    - upwork.com
+    - fiverr.com
+    - freelancer.com
+    - guru.com
+    - peopleperhour.com
+    - 99designs.com
+    - toptal.com
+  platform_rule: "استبعاد Upwork وFiverr وFreelancer والمنصات المماثلة تماماً من مصادر الاكتشاف والنتائج."
+
+  categories:
+    - key: jobs_employment
+      name_ar: "التوظيف والوظائف"
+      patterns:
+        - "تبحث عن موظف"
+        - "وظائف شاغرة"
+        - "نبحث عن مطور"
+        - "careers"
+        - "jobs"
+        - "hiring"
+        - "join our team"
+        - "full-time developer"
+        - "staffing"
+        - "التدريب"
+        - "البحث عن عمل"
+    - key: government_procurement
+      name_ar: "المناقصات والمشتريات الحكومية والمؤسسية"
+      patterns:
+        - "مناقصة"
+        - "دعوةoffer"
+        - "RFP"
+        - "ت眾ة"
+        - "procurement"
+        - "tender"
+    - key: large_enterprise
+      name_ar: "المؤسسات العملاقة والشركات الكبيرة وأقسام المشتريات"
+      patterns:
+        - "fortune 500"
+        - "أقسام المشتريات"
+        - "enterprise procurement"
+    - key: investment_finance
+      name_ar: "الاستثمار والتمويل"
+      patterns:
+        - "استثمار"
+        - "تمويل"
+        - "funding"
+        - "investment"
+        - "startup funding"
+        - " venture capital"
+    - key: legal_health
+      name_ar: "الخدمات القانونية والصحية"
+      patterns:
+        - "محامٍ"
+        - "استشارة قانونية"
+        - "طبيب"
+        - "عيادة"
+        - "legal"
+        - "health"
+        - "medical"
+    - key: simple_tech_support
+      name_ar: "الدعم الفني البسيط وإصلاح الأعطال الصغيرة"
+      patterns:
+        - "إصلاح كمبيوتر"
+        - "صيغة"
+        - "tech support"
+        - "troubleshoot"
+        - "إصلاح العطل"
+    - key: abstract_educational
+      name_ar: "الأفكار المجردة والنقاشات التعليمية والفضولية"
+      patterns:
+        - "كيف يمكنني"
+        - "هل يمكن لـ"
+        - " فكرة"
+        - " educational"
+        - " tutorial"
+        - "how to"
+        - "what is"
+  intermediaries:
+    - key: brokers_agents
+      name_ar: "الوسطاء والوكلاء ومندوبي البيع غير المخولين"
+      patterns:
+        - "وكيل"
+        - "وسيط"
+        - "مندوب مبيعات"
+        - "broker"
+        - "agent"
+        - "reseller"
+
+  freshness:
+    max_age_days: 7
+    stale_rule: "الإشارات القديمة جداً أو المكررة أو الوهمية أو غير القابلة للتحقق تُستبعد."

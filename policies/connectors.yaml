@@ -1,0 +1,53 @@
+# ILDE — موصلات جمع المحتوى (Connectors)
+# بنية مستقلة وقابلة للتوسع. كل موصل يعيد أحداثاً بصيغة موحدة.
+
+connectors:
+  families:
+    - key: rest_json
+      name: "REST/JSON Adapters"
+      mode: "polling"
+      description: "واجهات برمجة REST تعيد JSON."
+    - key: bluesky_jetstream
+      name: "Bluesky Jetstream"
+      mode: "streaming"
+      description: "تدفق حيّ من Bluesky عبر Jetstream."
+    - key: websub
+      name: "WebSub"
+      mode: "push"
+      description: "إشعارات دفع عبر WebSub (PubSubHubbub)."
+    - key: rss_atom
+      name: "RSS/Atom"
+      mode: "polling"
+      description: "خلاصات RSS و Atom."
+    - key: rsshub
+      name: "RSSHub"
+      mode: "polling"
+      description: "توليد خلاصات RSS لمواقع لا توفر خلاصات أصلية عبر RSSHub."
+    - key: fallback_adaptive
+      name: "مسار احتياطي تكيفي (Scrapling)"
+      mode: "adaptive"
+      description: "استخدام Scrapling لجمع الصفحات عندما لا توجد وسيلة التقاط مباشرة مناسبة."
+
+contract:
+  event_fields:
+    - event_id
+    - source_origin
+    - source_instance
+    - source_branch
+    - source_endpoint
+    - connector_key
+    - collected_at
+    - payload
+    - raw_url
+    - language
+    - fingerprint
+
+idempotency:
+  enabled: true
+  key_fields: [event_id, raw_url]
+  ttl_days: 30
+
+resume:
+  enabled: true
+  state_store: postgresql
+  checkpoint_field: last_collected_at
